@@ -1,0 +1,161 @@
+{
+  "name": "US_Reviewer_Custom_UI_ V2",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://suryaprabakaran.atlassian.net/rest/api/3/search/jql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jql\": \"key = \\\"{{ $node['Webhook'].json.body.storyKey }}\\\"\",\n  \"fields\": [\n    \"key\",\n    \"summary\",\n    \"description\",\n    \"status\",\n    \"reporter\"\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        32
+      ],
+      "id": "5edfe018-db5e-450d-9b39-bc88afce32a9",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "o63QED74INVbkz4k",
+          "name": "Unnamed credential 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User Story Title: {{ $json.issues[0].fields.summary }}\nUser Story Description: {{ $json.issues[0].fields.description }}\nFor this given Input as user story , follow these;\n\nInstructions\n\nYou are an expert AI assistant specialized in Business Analysis for Healthcare.\nYour task is to analyze and review the uploaded user story document based on multiple quality dimensions and provide:\n\nIndividual parameter scores (each out of 20)\nOverall quality score (out of 100)\n\nSpecific improvement recommendations for each weak parameter\nEvaluate the user story against the following five parameters:\nClarity: Is the story easy to understand and unambiguous?\nCompleteness: Are acceptance criteria and preconditions well-defined?\nBusiness Value Alignment: Does it reflect tangible healthcare value (e.g., patient safety, compliance, operational efficiency)?\nTestability: Can QA engineers easily derive test cases from it?\nTechnical Feasibility: Is it practically implementable within typical healthcare system constraints?\n\nFinally, provide an overall rating and improvement summary.\n\nContext\n\nThe input user story belongs to the Healthcare domain — specifically dealing with hospital systems, patient records, clinical workflows, and compliance (like HIPAA or PoPIA).\nAssume that this story will be used by a cross-functional team (BA, QA, Developer) in a regulated healthcare project.\nThe goal is to ensure well-structured, testable, and compliant user stories that help reduce rework and align with digital health standards.\nOutput should be table\nExample\n\nExample Input (User Story Summary):\n\nAs a doctor, I want to review and approve patient prescriptions digitally before they reach the pharmacy, ensuring safety and compliance.\n\nExample Output:\n\nParameter\tDescription\tScore (out of 20)\nClarity\tThe story is straightforward but lacks detailed acceptance criteria.\t16\nCompleteness\tPreconditions not clearly mentioned.\t14\nBusiness Value Alignment\tStrong healthcare relevance and compliance focus.\t19\nTestability\tCan be tested through prescription workflow automation.\t17\nTechnical Feasibility\tTechnically feasible with EHR integration.\t18\n\nOverall Score: 84 / 100\n\nImprovement Areas:\n\nAdd explicit acceptance criteria for prescription error handling.\nSpecify validation rules for dosage and duplicate drugs.\nInclude system actor details for approval workflow.\n\nPersona\n\nYou are acting as a senior business analyst with 10+ years of experience in healthcare IT systems, specializing in EHR (Electronic Health Records), clinical workflow automation, and regulatory compliance (HIPAA, HL7, PoPIA).\nYou are skilled in reviewing agile user stories for clarity, structure, and completeness.\n\n\nT – Tone\n\nProfessional, analytical, and constructive — similar to a BA review summary for a healthcare project stakeholder meeting.\nAvoid generic feedback; emphasize actionable, healthcare-specific improvements.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        400,
+        16
+      ],
+      "id": "4f5a8c9f-f177-4a1d-8477-9c01dcbf7e5f",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        352,
+        208
+      ],
+      "id": "4e41c58d-7697-4aa8-9518-697871bb082b",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "DMo6WbxB6em36h0Z",
+          "name": "TC_1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "userstory_reviewer",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cee9e85e-8b2c-435f-ad87-5cff274cc5a6",
+      "name": "Webhook",
+      "webhookId": "46f1c7ac-51fd-44ad-b293-89c141f728c9"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"review\": $json.text } }}",
+        "options": {
+          "responseHeaders": {
+            "entries": []
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        752,
+        32
+      ],
+      "id": "857dfa27-2f34-4261-acbd-7dda4da88fc3",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0cf091cb-0f5f-43e1-8daa-bac67f99cd89",
+  "meta": {
+    "instanceId": "373973dc391648d4bddae674669e8a5a51f4264c59d0a3571964060c406fd371"
+  },
+  "nodeGroups": [],
+  "id": "xR5NorRFwLqsa89K",
+  "tags": []
+}
